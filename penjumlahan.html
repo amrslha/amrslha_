@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kuis Penjumlahan</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --accent: #e0f2fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: #333;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    h2, h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: var(--primary);
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      margin-bottom: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .question {
+      font-size: 28px;
+      font-weight: bold;
+      text-align: center;
+      margin: 40px 0;
+    }
+
+    .navigation {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    ol {
+      padding-left: 20px;
+    }
+
+    hr {
+      margin: 20px 0;
+      border: none;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    @media screen and (max-width: 600px) {
+      .navigation {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div id="timer">Waktu: 0 detik</div>
+    <div id="progress">Soal: 0/0</div>
+  </div>
+
+  <div class="container">
+    <!-- Halaman Mulai -->
+    <div id="start-screen">
+      <h2>Kuis Penjumlahan</h2>
+      <label>Nama:</label>
+      <input type="text" id="nama" required />
+
+      <label>Jumlah Soal:</label>
+      <select id="jumlah-soal">
+        <option value="20">20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+
+      <button onclick="mulaiKuis()">Mulai</button>
+    </div>
+
+    <!-- Halaman Kuis -->
+    <div id="quiz-screen" style="display:none;">
+      <div class="question" id="soal"></div>
+      <input type="number" id="jawaban" placeholder="Masukkan jawaban"/>
+      <div class="navigation">
+        <button onclick="sebelumnya()">Kembali</button>
+        <button onclick="selanjutnya()">Selanjutnya</button>
+      </div>
+    </div>
+
+    <!-- Halaman Hasil -->
+    <div id="result-screen" style="display:none;">
+      <h2>Hasil Kuis</h2>
+      <div id="hasil"></div>
+      <hr/>
+      <h3>Peringkat Tercepat (Top 5)</h3>
+      <ol id="leaderboard"></ol>
+      <button onclick="location.reload()">Coba Lagi</button>
+    </div>
+  </div>
+
+  <script>
+    let soal = [], jawabanUser = [], skor = 0, current = 0;
+    let startTime, timerInterval;
+
+    function mulaiKuis() {
+      const nama = document.getElementById("nama").value.trim();
+      const total = parseInt(document.getElementById("jumlah-soal").value);
+      if (!nama) {
+        alert("Nama wajib diisi!");
+        return;
+      }
+
+      soal = Array.from({ length: total }, () => {
+        const a = Math.floor(Math.random() * 30) + 1;
+        const b = Math.floor(Math.random() * 30) + 1;
+        return { a, b, jawaban: a + b };
+      });
+
+      jawabanUser = Array(total).fill("");
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("quiz-screen").style.display = "block";
+      document.getElementById("progress").textContent = `Soal: 1/${total}`;
+      tampilkanSoal();
+      mulaiTimer();
+    }
+
+    function tampilkanSoal() {
+      const s = soal[current];
+      document.getElementById("soal").textContent = `${s.a} + ${s.b} = ?`;
+      document.getElementById("jawaban").value = jawabanUser[current] || "";
+      document.getElementById("progress").textContent = `Soal: ${current + 1}/${soal.length}`;
+    }
+
+    function selanjutnya() {
+      jawabanUser[current] = document.getElementById("jawaban").value;
+      if (current < soal.length - 1) {
+        current++;
+        tampilkanSoal();
+      } else {
+        selesaiKuis();
+      }
+    }
+
+    function sebelumnya() {
+      if (current > 0) {
+        jawabanUser[current] = document.getElementById("jawaban").value;
+        current--;
+        tampilkanSoal();
+      }
+    }
+
+    function mulaiTimer() {
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("timer").textContent = `Waktu: ${formatWaktu(elapsed)}`;
+      }, 1000);
+    }
+
+    function formatWaktu(detik) {
+      if (detik < 60) return `${detik} detik`;
+      const menit = Math.floor(detik / 60);
+      const sisaDetik = detik % 60;
+      return `${menit} menit ${sisaDetik} detik`;
+    }
+
+    function selesaiKuis() {
+      clearInterval(timerInterval);
+      const nama = document.getElementById("nama").value.trim();
+      const waktu = Math.floor((Date.now() - startTime) / 1000);
+
+      skor = 0;
+      soal.forEach((s, i) => {
+        if (parseInt(jawabanUser[i]) === s.jawaban) skor++;
+      });
+
+      const benar = skor;
+      const salah = soal.length - skor;
+      const persen = ((benar / soal.length) * 100).toFixed(2);
+
+      // Simpan leaderboard
+      const leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+      leaderboard.push({ nama, waktu, benar, salah, persen });
+      leaderboard.sort((a, b) => a.waktu - b.waktu);
+      const top5 = leaderboard.slice(0, 5);
+      localStorage.setItem("leaderboard", JSON.stringify(top5));
+
+      // Tampilkan hasil
+      document.getElementById("quiz-screen").style.display = "none";
+      document.getElementById("result-screen").style.display = "block";
+      document.getElementById("hasil").innerHTML = `
+        <p><strong>Nama:</strong> ${nama}</p>
+        <p><strong>Benar:</strong> ${benar}</p>
+        <p><strong>Salah:</strong> ${salah}</p>
+        <p><strong>Persentase:</strong> ${persen}%</p>
+        <p><strong>Waktu:</strong> ${formatWaktu(waktu)}</p>
+      `;
+
+      document.getElementById("leaderboard").innerHTML = top5.map(p =>
+        `<li>${p
